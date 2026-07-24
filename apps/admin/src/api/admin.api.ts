@@ -159,8 +159,10 @@ export const authApi = {
   sendOtp: (phone: string) =>
     apiClient.post('/auth/send-otp', { phone }).then(unwrap),
 
+  // The API's VerifyOtpDto field is `code` (not `otp`) and rejects unknown
+  // properties, so the payload key must match exactly.
   verifyOtp: (phone: string, otp: string) =>
-    apiClient.post('/auth/verify-otp', { phone, otp }).then(
+    apiClient.post('/auth/verify-otp', { phone, code: otp }).then(
       unwrap<{ isNewUser: boolean; accessToken?: string; refreshToken?: string; user?: AdminUser }>
     ),
 };
