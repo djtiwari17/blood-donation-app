@@ -39,4 +39,7 @@ export const router = createBrowserRouter([
     path: '*',
     element: <Navigate to="/" replace />,
   },
-]);
+], {
+  // Must match Vite's `base` — the app is served under /admin on the API domain.
+  basename: '/admin',
+});
