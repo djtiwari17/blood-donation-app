@@ -188,9 +188,14 @@ jobs:
             rm -rf node_modules/.prisma/client
             ln -s ../../apps/backend/node_modules/.prisma/client node_modules/.prisma/client
 
-            # ── 5. Run pending migrations (via DIRECT_URL — bypasses pooler) ─
-            DATABASE_URL="$DATABASE_URL_PROD" DIRECT_URL="$DIRECT_URL_PROD" \
-              npx prisma migrate deploy --schema=prisma/schema.prisma
+            # ── 5. Run pending migrations ────────────────────────────────────
+            # Source the live DB URLs from the VPS env file (single source of
+            # truth — the DB now lives on this VPS, so the runner's secrets are
+            # not used for the connection). Migration runs here on the box.
+            set -a
+            . <(grep -E '^(DATABASE_URL|DIRECT_URL)=' /etc/blood-donation/.env)
+            set +a
+            npx prisma migrate deploy --schema=prisma/schema.prisma
 
             # ── 6. Build TypeScript ──────────────────────────────────────────
             npm run build --workspace=apps/backend
