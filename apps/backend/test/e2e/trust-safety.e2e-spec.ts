@@ -34,7 +34,11 @@ const SKIP = !process.env.DATABASE_URL || !process.env.REDIS_URL;
     await app.close();
   });
 
-  afterEach(async () => {
+  // Wipe report/match/user state. Run BEFORE and after each test so a test can
+  // never inherit leaked rows from a prior (possibly failed) test — that
+  // leakage is what intermittently tripped the reports (reporterId,reportedId)
+  // unique constraint and made BR-07 flaky.
+  async function cleanup() {
     await prisma.bloodMatch.deleteMany({});
     await prisma.report.deleteMany({});
     await prisma.bloodRequest.deleteMany({});
@@ -42,7 +46,10 @@ const SKIP = !process.env.DATABASE_URL || !process.env.REDIS_URL;
     await prisma.otpVerif.deleteMany({});
     await prisma.refreshToken.deleteMany({});
     await prisma.user.deleteMany({ where: { phone: { startsWith: '+77' } } });
-  });
+  }
+
+  beforeEach(cleanup);
+  afterEach(cleanup);
 
   async function loginAs(phone: string, name: string, role: string): Promise<string> {
     const bcrypt = require('bcrypt');
