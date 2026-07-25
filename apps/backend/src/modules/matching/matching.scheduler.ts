@@ -13,8 +13,11 @@ export class MatchingScheduler {
     private readonly notifications: NotificationsService,
   ) {}
 
-  // Expire requests past their expiresAt, cancel pending matches, notify receivers
-  @Cron(CronExpression.EVERY_5_MINUTES)
+  // Expire requests past their expiresAt, cancel pending matches, notify receivers.
+  // Runs every 30 min (not 5) so an idle DB can auto-suspend — a request
+  // expiring up to 30 min late has no practical downside. See the Neon
+  // compute-quota incident: a query every 5 min kept the DB awake 24/7.
+  @Cron(CronExpression.EVERY_30_MINUTES)
   async expireStaleRequests(): Promise<void> {
     const expired = await this.prisma.bloodRequest.findMany({
       where: {
@@ -47,8 +50,10 @@ export class MatchingScheduler {
     }
   }
 
-  // Time out matches that exceeded the 2-hour donor response window
-  @Cron(CronExpression.EVERY_5_MINUTES)
+  // Time out matches that exceeded the 2-hour donor response window.
+  // Every 30 min (not 5) — the response window is 2 hours, so 30-min
+  // granularity is plenty and lets an idle DB auto-suspend.
+  @Cron(CronExpression.EVERY_30_MINUTES)
   async timeoutStaleMatches(): Promise<void> {
     const timedOut = await this.prisma.bloodMatch.findMany({
       where: {

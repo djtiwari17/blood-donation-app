@@ -7,6 +7,30 @@ import { useAuthStore } from '../store/auth.store';
 
 const { Title, Text } = Typography;
 
+// The API requires E.164 (+919876543210). Accept what admins naturally type —
+// "7747861907", "07747861907", "91 7747861907", "+91 77478 61907" — and
+// normalise it, defaulting to the +91 country code.
+function toE164(raw: string): string {
+  const trimmed = raw.trim();
+  const hadPlus = trimmed.startsWith('+');
+  let digits = trimmed.replace(/\D/g, '');
+  if (hadPlus) return '+' + digits;
+  if (digits.length === 10) return '+91' + digits;           // bare Indian mobile
+  if (digits.length === 11 && digits.startsWith('0')) return '+91' + digits.slice(1);
+  if (digits.length === 12 && digits.startsWith('91')) return '+' + digits;
+  return '+' + digits;
+}
+
+// Backend errors come back as { error: { message: string | string[] } };
+// reading data.message alone silently hid the real reason.
+function apiErrorMessage(err: unknown, fallback: string): string {
+  const e = err as { response?: { data?: { message?: unknown; error?: { message?: unknown } } } };
+  const raw = e?.response?.data?.error?.message ?? e?.response?.data?.message;
+  if (Array.isArray(raw)) return raw.join(', ');
+  if (typeof raw === 'string' && raw.trim()) return raw;
+  return fallback;
+}
+
 export default function LoginPage() {
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [phone, setPhone] = useState('');
@@ -16,14 +40,14 @@ export default function LoginPage() {
 
   const handleSendOtp = async (values: { phone: string }) => {
     setLoading(true);
+    const e164 = toE164(values.phone);
     try {
-      await authApi.sendOtp(values.phone);
-      setPhone(values.phone);
+      await authApi.sendOtp(e164);
+      setPhone(e164); // verify-otp must use the same normalised number
       setStep('otp');
       message.success('OTP sent successfully');
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } } };
-      message.error(e?.response?.data?.message ?? 'Failed to send OTP');
+      message.error(apiErrorMessage(err, 'Failed to send OTP'));
     } finally {
       setLoading(false);
     }
@@ -44,8 +68,7 @@ export default function LoginPage() {
       login(result.user, result.accessToken, result.refreshToken!);
       navigate('/');
     } catch (err: unknown) {
-      const e = err as { response?: { data?: { message?: string } } };
-      message.error(e?.response?.data?.message ?? 'Invalid OTP');
+      message.error(apiErrorMessage(err, 'Invalid OTP'));
     } finally {
       setLoading(false);
     }
@@ -73,10 +96,13 @@ export default function LoginPage() {
               >
                 <Input
                   prefix={<MobileOutlined />}
-                  placeholder="+91 9876543210"
+                  placeholder="9876543210"
                   size="large"
                 />
               </Form.Item>
+              <Text type="secondary" style={{ display: 'block', marginTop: -12, marginBottom: 12, fontSize: 12 }}>
+                Indian numbers work without the country code — +91 is added automatically.
+              </Text>
               <Form.Item style={{ marginBottom: 0 }}>
                 <Button type="primary" htmlType="submit" size="large" block loading={loading}
                   style={{ background: '#c0392b', borderColor: '#c0392b' }}>
