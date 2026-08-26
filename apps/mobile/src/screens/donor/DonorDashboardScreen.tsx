@@ -98,6 +98,11 @@ export const DonorDashboardScreen: React.FC<Props> = ({ navigation }) => {
           <Text style={styles.greeting}>Hi, {firstName} 👋</Text>
           <Text style={styles.subGreeting}>Be a hero, donate blood</Text>
         </View>
+        <TouchableOpacity onPress={() => navigation.navigate('UserSearch')}>
+          <View style={styles.headerIconWrap}>
+            <Ionicons name="search-outline" size={22} color={colors.textPrimary} />
+          </View>
+        </TouchableOpacity>
         <TouchableOpacity onPress={() => navigation.navigate('Notifications')}>
           <View style={styles.bellWrap}>
             <Ionicons name="notifications-outline" size={22} color={colors.textPrimary} />
@@ -264,6 +269,7 @@ const styles = StyleSheet.create({
   greeting: { fontSize: fonts.sizes.lg, fontWeight: '800', color: colors.textPrimary },
   subGreeting: { fontSize: fonts.sizes.sm, color: colors.textSecondary },
   bellWrap: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  headerIconWrap: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   badge: {
     position: 'absolute', top: 8, right: 8,
     width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary,

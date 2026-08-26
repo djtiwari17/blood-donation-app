@@ -34,6 +34,8 @@ export const ReceiverProfileScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   const menuItems = [
+    { icon: 'at-outline',            label: 'Username',      onPress: () => navigation.navigate('UsernameSetup') },
+    { icon: 'search-outline',        label: 'Find a User',   onPress: () => navigation.navigate('UserSearch') },
     { icon: 'notifications-outline', label: 'Notifications', onPress: () => navigation.navigate('Notifications') },
     { icon: 'shield-outline',        label: 'Privacy & Safety', onPress: () => Alert.alert('Coming Soon', 'Privacy & Safety settings will be available in an upcoming update.') },
     { icon: 'help-circle-outline',   label: 'Help & Support',   onPress: () => Alert.alert('Coming Soon', 'Help & Support will be available in an upcoming update.') },
@@ -45,6 +47,9 @@ export const ReceiverProfileScreen: React.FC<Props> = ({ navigation }) => {
         <View style={styles.cover}>
           <Avatar name={user?.name ?? 'U'} size={80} bgColor={colors.secondary} />
           <Text style={styles.name}>{user?.name}</Text>
+          {user?.username ? (
+            <Text style={styles.username}>@{String(user.username)}</Text>
+          ) : null}
           <Text style={styles.phone}>{user?.phone}</Text>
           <View style={styles.roleChip}>
             <Ionicons name="person" size={14} color={colors.secondary} />
@@ -96,6 +101,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xl, alignItems: 'center', gap: spacing.sm,
   },
   name: { fontSize: fonts.sizes.xl, fontWeight: '800', color: colors.white },
+  username: { fontSize: fonts.sizes.sm, color: 'rgba(255,255,255,0.9)', marginTop: 2 },
   phone: { fontSize: fonts.sizes.sm, color: 'rgba(255,255,255,0.8)' },
   roleChip: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.xs,

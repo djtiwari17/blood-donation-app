@@ -44,6 +44,8 @@ export const DonorProfileScreen: React.FC<Props> = ({ navigation }) => {
   const isVerified = user?.verifStatus === 'VERIFIED';
 
   const menuItems = [
+    { icon: 'at-outline',             label: 'Username',            onPress: () => navigation.navigate('UsernameSetup') },
+    { icon: 'search-outline',         label: 'Find a User',         onPress: () => navigation.navigate('UserSearch') },
     { icon: 'time-outline',           label: 'Donation History',    onPress: () => navigation.getParent()?.navigate('History') },
     { icon: 'notifications-outline',  label: 'Notifications',       onPress: () => navigation.navigate('Notifications') },
     { icon: 'shield-outline',         label: 'Privacy & Safety',    onPress: () => Alert.alert('Coming Soon', 'Privacy & Safety settings will be available in an upcoming update.') },
@@ -63,6 +65,9 @@ export const DonorProfileScreen: React.FC<Props> = ({ navigation }) => {
             )}
           </View>
           <Text style={styles.name}>{user?.name}</Text>
+          {user?.username ? (
+            <Text style={styles.username}>@{String(user.username)}</Text>
+          ) : null}
           <Text style={styles.phone}>{formatPhone(user?.phone)}</Text>
           <BloodGroupBadge group={bloodGroup as any} size="md" />
         </View>
@@ -151,6 +156,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white, borderRadius: 10, width: 20, height: 20,
   },
   name: { fontSize: fonts.sizes.xl, fontWeight: '800', color: colors.white },
+  username: { fontSize: fonts.sizes.sm, color: colors.textSecondary, marginTop: 2 },
   phone: { fontSize: fonts.sizes.sm, color: 'rgba(255,255,255,0.8)' },
   availCard: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',

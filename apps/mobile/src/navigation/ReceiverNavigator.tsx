@@ -14,6 +14,9 @@ import { ReceiverProfileScreen } from '../screens/receiver/ReceiverProfileScreen
 import { NotificationsScreen } from '../screens/common/NotificationsScreen';
 import { ReportUserScreen } from '../screens/common/ReportUserScreen';
 import { CampsScreen } from '../screens/common/CampsScreen';
+import { UserSearchScreen } from '../screens/common/UserSearchScreen';
+import { PublicProfileScreen } from '../screens/common/PublicProfileScreen';
+import { UsernameSetupScreen } from '../screens/common/UsernameSetupScreen';
 import {
   ReceiverHomeStackParamList,
   ReceiverNotificationsStackParamList,
@@ -35,6 +38,9 @@ const HomeNavigator = () => (
     <HomeStack.Screen name="RequestStatus" component={RequestStatusScreen} />
     <HomeStack.Screen name="Notifications" component={NotificationsScreen} />
     <HomeStack.Screen name="ReportUser" component={ReportUserScreen} />
+    <HomeStack.Screen name="UserSearch" component={UserSearchScreen} />
+    <HomeStack.Screen name="PublicProfile" component={PublicProfileScreen} />
+    <HomeStack.Screen name="UsernameSetup" component={UsernameSetupScreen} />
   </HomeStack.Navigator>
 );
 
@@ -57,6 +63,9 @@ const ProfileNavigator = () => (
     <ProfileStack.Screen name="ReceiverProfile" component={ReceiverProfileScreen} />
     <ProfileStack.Screen name="Notifications" component={NotificationsScreen} />
     <ProfileStack.Screen name="ReportUser" component={ReportUserScreen} />
+    <ProfileStack.Screen name="UserSearch" component={UserSearchScreen} />
+    <ProfileStack.Screen name="PublicProfile" component={PublicProfileScreen} />
+    <ProfileStack.Screen name="UsernameSetup" component={UsernameSetupScreen} />
   </ProfileStack.Navigator>
 );
 
