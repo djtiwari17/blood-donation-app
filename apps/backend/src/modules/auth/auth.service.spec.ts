@@ -6,6 +6,7 @@ import { AuthService } from './auth.service';
 import { PrismaService } from '../../database/prisma.service';
 import { RedisService } from '../../redis/redis.service';
 import { ChainSmsProvider } from '../sms/providers/chain.provider';
+import { UsernameService } from '../users/username.service';
 
 // Minimal mocks — only what the tests actually need
 const mockPrisma = {
@@ -31,6 +32,12 @@ const mockRedis = {
 };
 
 const mockSms = { send: jest.fn() };
+
+// Auto-assigns a handle at registration; returns null on failure by design.
+const mockUsername = {
+  generateForName: jest.fn().mockResolvedValue('ravi_a1b2'),
+  isTaken: jest.fn().mockResolvedValue(false),
+};
 
 const mockJwt = {
   sign: jest.fn().mockReturnValue('mock.jwt.token'),
@@ -60,6 +67,7 @@ describe('AuthService', () => {
         { provide: ChainSmsProvider, useValue: mockSms },
         { provide: JwtService, useValue: mockJwt },
         { provide: ConfigService, useValue: mockConfig },
+        { provide: UsernameService, useValue: mockUsername },
       ],
     }).compile();
     service = module.get(AuthService);
@@ -231,6 +239,55 @@ describe('AuthService', () => {
         expect.objectContaining({
           data: expect.objectContaining({ phone, name: 'Ravi Kumar' }),
         }),
+      );
+    });
+
+    it('auto-assigns a username generated from the display name', async () => {
+      makeOtpSession();
+      mockRedis.get.mockResolvedValue('1');
+      mockPrisma.user.findUnique.mockResolvedValue(null);
+      mockUsername.generateForName.mockResolvedValue('ravikumar_7f3a');
+      mockPrisma.user.create.mockResolvedValue({
+        id: 'new-user-id', phone, name: 'Ravi Kumar', role: 'DONOR',
+        bloodGroup: 'A_POS', verifStatus: 'UNVERIFIED', isBlocked: false, deletedAt: null,
+      });
+      mockRedis.del.mockResolvedValue(1);
+      mockPrisma.otpVerif.create.mockResolvedValue({});
+      mockPrisma.refreshToken.create.mockResolvedValue({ id: 'token-jti' });
+
+      await service.register({
+        otpSession: 'valid', name: 'Ravi Kumar', bloodGroup: 'A+', role: 'DONOR',
+      } as any);
+
+      expect(mockUsername.generateForName).toHaveBeenCalledWith('Ravi Kumar');
+      expect(mockPrisma.user.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ username: 'ravikumar_7f3a' }),
+        }),
+      );
+    });
+
+    it('still registers the user when username generation fails', async () => {
+      // A username must never be able to break the DLT/OTP registration flow.
+      makeOtpSession();
+      mockRedis.get.mockResolvedValue('1');
+      mockPrisma.user.findUnique.mockResolvedValue(null);
+      mockUsername.generateForName.mockResolvedValue(null);
+      mockPrisma.user.create.mockResolvedValue({
+        id: 'new-user-id', phone, name: 'Ravi', role: 'DONOR',
+        bloodGroup: 'A_POS', verifStatus: 'UNVERIFIED', isBlocked: false, deletedAt: null,
+      });
+      mockRedis.del.mockResolvedValue(1);
+      mockPrisma.otpVerif.create.mockResolvedValue({});
+      mockPrisma.refreshToken.create.mockResolvedValue({ id: 'token-jti' });
+
+      const result = await service.register({
+        otpSession: 'valid', name: 'Ravi', bloodGroup: 'A+', role: 'DONOR',
+      } as any);
+
+      expect(result).toMatchObject({ accessToken: expect.any(String) });
+      expect(mockPrisma.user.create).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ username: null }) }),
       );
     });
   });
