@@ -6,13 +6,13 @@ import { PrismaService } from '../../database/prisma.service';
 import { GeocodingService } from '../geocoding/geocoding.service';
 import { CreateDonorProfileDto } from './dto/create-donor-profile.dto';
 import { UpdateDonorProfileDto } from './dto/update-donor-profile.dto';
+import { DONATION_INTERVAL_DAYS } from '../../common/availability.util';
 
 const BG_DISPLAY: Record<string, string> = {
   A_POS: 'A+', A_NEG: 'A-', B_POS: 'B+', B_NEG: 'B-',
   AB_POS: 'AB+', AB_NEG: 'AB-', O_POS: 'O+', O_NEG: 'O-',
 };
 
-const DONATION_INTERVAL_DAYS = 56;
 
 @Injectable()
 export class DonorsService {

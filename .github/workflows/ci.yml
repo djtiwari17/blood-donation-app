@@ -84,6 +84,13 @@ jobs:
 
       - name: Integration + E2E tests
         run: npm run test:integration --workspace=apps/backend
+
+      # Runs as a separate jest invocation on purpose. It exercises the
+      # username backfill by executing raw DDL/DML against the whole users
+      # table; sharing a run with the e2e suites perturbed their ordering and
+      # made trust-safety.e2e-spec.ts fail intermittently with ECONNRESET.
+      - name: Migration tests
+        run: npm run test:migration --workspace=apps/backend
         env:
           DATABASE_URL: postgresql://test:test@localhost:5432/blooddonation_test
           REDIS_URL: redis://localhost:6379

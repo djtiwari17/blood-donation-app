@@ -16,6 +16,10 @@ export type DonorHomeStackParamList = {
   RequestDetails: { requestId: string };
   Notifications: undefined;
   ReportUser: { userId: string; userName: string };
+  // Username search — additive routes, existing ones untouched.
+  UserSearch: undefined;
+  PublicProfile: { username: string };
+  UsernameSetup: { isFirstTime?: boolean } | undefined;
   // Blood-request flow, reachable from the donor home "Request Blood" CTA for
   // DONOR_RECEIVER users. Reuses the receiver request screens/param list.
   RequestFlow: NavigatorScreenParams<ReceiverHomeStackParamList>;
@@ -29,6 +33,9 @@ export type DonorProfileStackParamList = {
   DonorProfile: undefined;
   Notifications: undefined;
   ReportUser: { userId: string; userName: string };
+  UserSearch: undefined;
+  PublicProfile: { username: string };
+  UsernameSetup: { isFirstTime?: boolean } | undefined;
 };
 
 export type ReceiverHomeStackParamList = {
@@ -39,6 +46,9 @@ export type ReceiverHomeStackParamList = {
   RequestStatus: { requestId: string };
   Notifications: undefined;
   ReportUser: { userId: string; userName: string };
+  UserSearch: undefined;
+  PublicProfile: { username: string };
+  UsernameSetup: { isFirstTime?: boolean } | undefined;
 };
 
 export type ReceiverNotificationsStackParamList = {
@@ -49,4 +59,7 @@ export type ReceiverProfileStackParamList = {
   ReceiverProfile: undefined;
   Notifications: undefined;
   ReportUser: { userId: string; userName: string };
+  UserSearch: undefined;
+  PublicProfile: { username: string };
+  UsernameSetup: { isFirstTime?: boolean } | undefined;
 };

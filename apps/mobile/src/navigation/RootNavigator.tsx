@@ -8,9 +8,13 @@ import { AuthNavigator } from './AuthNavigator';
 import { DonorNavigator } from './DonorNavigator';
 import { ReceiverNavigator } from './ReceiverNavigator';
 import { colors } from '../theme';
+import { useUsernamePrompt } from '../hooks/useUsernamePrompt';
 
 export const RootNavigator = () => {
   const { isAuthenticated, isLoading, user, loadTokens, setAuth, logout } = useAuthStore();
+
+  // One-time, dismissible nudge for users still on an auto-generated username.
+  useUsernamePrompt();
 
   // On app start: check if tokens exist and fetch user profile
   useEffect(() => {

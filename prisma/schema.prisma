@@ -106,6 +106,16 @@ model User {
   id           String      @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
   phone        String      @unique @db.VarChar(15)
   name         String      @db.VarChar(100)
+  // Public handle for profile search. Nullable at the DB level on purpose —
+  // see migration 20260826120000_user_username. Always stored lowercase;
+  // uniqueness is case-insensitive by that convention (no citext needed).
+  // Prefix search also uses users_username_prefix_idx (text_pattern_ops),
+  // added in migration 20260826130000_username_prefix_index — Prisma cannot
+  // express operator classes, so it lives in raw SQL like the GIST indexes.
+  username          String?   @unique @db.VarChar(20)
+  // NULL = still the auto-generated username (app prompts once, dismissible).
+  // Set  = user chose it; also drives the 30-day edit rate limit.
+  usernameUpdatedAt DateTime? @db.Timestamptz
   email        String?     @unique @db.VarChar(255)
   bloodGroup   BloodGroup
   gender       Gender?

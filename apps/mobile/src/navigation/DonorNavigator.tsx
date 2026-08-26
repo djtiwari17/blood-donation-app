@@ -14,6 +14,9 @@ import { DonorProfileScreen } from '../screens/donor/DonorProfileScreen';
 import { NotificationsScreen } from '../screens/common/NotificationsScreen';
 import { ReportUserScreen } from '../screens/common/ReportUserScreen';
 import { CampsScreen } from '../screens/common/CampsScreen';
+import { UserSearchScreen } from '../screens/common/UserSearchScreen';
+import { PublicProfileScreen } from '../screens/common/PublicProfileScreen';
+import { UsernameSetupScreen } from '../screens/common/UsernameSetupScreen';
 import { CreateRequestScreen } from '../screens/receiver/CreateRequestScreen';
 import { RequestSubmittedScreen } from '../screens/receiver/RequestSubmittedScreen';
 import { MatchingDonorsScreen } from '../screens/receiver/MatchingDonorsScreen';
@@ -54,6 +57,9 @@ const HomeNavigator = () => (
     <HomeStack.Screen name="Notifications" component={NotificationsScreen} />
     <HomeStack.Screen name="ReportUser" component={ReportUserScreen} />
     <HomeStack.Screen name="RequestFlow" component={RequestFlowNavigator} />
+    <HomeStack.Screen name="UserSearch" component={UserSearchScreen} />
+    <HomeStack.Screen name="PublicProfile" component={PublicProfileScreen} />
+    <HomeStack.Screen name="UsernameSetup" component={UsernameSetupScreen} />
   </HomeStack.Navigator>
 );
 
@@ -79,6 +85,9 @@ const ProfileNavigator = () => (
     <ProfileStack.Screen name="DonorProfile" component={DonorProfileScreen} />
     <ProfileStack.Screen name="Notifications" component={NotificationsScreen} />
     <ProfileStack.Screen name="ReportUser" component={ReportUserScreen} />
+    <ProfileStack.Screen name="UserSearch" component={UserSearchScreen} />
+    <ProfileStack.Screen name="PublicProfile" component={PublicProfileScreen} />
+    <ProfileStack.Screen name="UsernameSetup" component={UsernameSetupScreen} />
   </ProfileStack.Navigator>
 );
 

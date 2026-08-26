@@ -13,6 +13,7 @@ import { createHash, randomInt, randomUUID } from 'crypto';
 import * as bcrypt from 'bcrypt';
 
 import { PrismaService } from '../../database/prisma.service';
+import { UsernameService } from '../users/username.service';
 import { RedisService } from '../../redis/redis.service';
 import { ChainSmsProvider } from '../sms/providers/chain.provider';
 import { RegisterDto } from './dto/register.dto';
@@ -36,6 +37,7 @@ export class AuthService {
     private readonly sms: ChainSmsProvider,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
+    private readonly username: UsernameService,
   ) {}
 
   // ── Send OTP ────────────────────────────────────────────────────────────────
@@ -159,10 +161,16 @@ export class AuthService {
 
     const role = (dto.role ?? 'DONOR') as UserRole;
 
+    // Additive: every new user gets a searchable handle straight away. Returns
+    // null (never throws) if generation fails, so registration cannot break
+    // over a username — the app prompts for one later either way.
+    const username = await this.username.generateForName(dto.name);
+
     const user = await this.prisma.user.create({
       data: {
         phone,
         name: dto.name,
+        username,
         bloodGroup,
         gender: dto.gender as Gender | undefined,
         role,

@@ -1,0 +1,17 @@
+{
+  "moduleFileExtensions": ["js", "json", "ts"],
+  "rootDir": "..",
+  "testEnvironment": "node",
+  "testRegex": "\\.migration\\.ts$",
+  "transform": {
+    "^.+\\.(t|j)s$": "ts-jest"
+  },
+  "moduleNameMapper": {
+    "^@/(.*)$": "<rootDir>/src/$1",
+    "^@prisma/client$": "<rootDir>/node_modules/.prisma/client",
+    "^@prisma/client/runtime/library$": "<rootDir>/node_modules/.prisma/client/runtime/library.js"
+  },
+  "testTimeout": 60000,
+  "maxWorkers": 1,
+  "forceExit": true
+}

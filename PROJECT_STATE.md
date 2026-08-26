@@ -1,5 +1,5 @@
 # Blood Donation App — Project State Document
-> Generated: 2026-06-12 | Updated: 2026-06-17 | Session handoff document
+> Generated: 2026-06-12 | Updated: 2026-08-26 | Session handoff document
 
 ---
 
@@ -348,6 +348,8 @@ ReportReason:  FAKE_PROFILE SPAM HARASSMENT WRONG_INFO OTHER
 | id | UUID | uuid_generate_v4() |
 | phone | VARCHAR(15) UNIQUE | |
 | name | VARCHAR(100) | |
+| username | VARCHAR(20) UNIQUE nullable | lowercase-normalised handle; see §11 |
+| username_updated_at | TIMESTAMPTZ nullable | NULL = still auto-generated; drives 30-day edit cooldown |
 | email | VARCHAR(255) UNIQUE nullable | |
 | blood_group | BloodGroup | |
 | gender | Gender nullable | |
@@ -362,7 +364,7 @@ ReportReason:  FAKE_PROFILE SPAM HARASSMENT WRONG_INFO OTHER
 | created_at | TIMESTAMPTZ | |
 | deleted_at | TIMESTAMPTZ nullable | soft delete |
 
-Indexes: `(blood_group)`, `(verif_status)`, `(phone)`
+Indexes: `(blood_group)`, `(verif_status)`, `(phone)`, `users_username_key` UNIQUE `(username)`, `users_username_prefix_idx` `(username text_pattern_ops)` for prefix search
 
 ### Table: donor_profiles
 | Column | Type | Notes |
@@ -794,6 +796,14 @@ EXPO_PUBLIC_API_URL=http://localhost:3000
 | GET | /v1/donors/profile | Get profile with eligibility info |
 | PATCH | /v1/donors/profile | Update availability / location |
 
+### Users — username & search (Bearer required, throttled) — Phase 9
+| Method | Path | Limit | Description |
+|---|---|---|---|
+| GET | /v1/users/username-available?u= | 30/min | Live availability check for the onboarding field |
+| PATCH | /v1/users/me/username | 10/min | Set/change username; 30-day cooldown; 409 if taken |
+| GET | /v1/users/search?username= | 20/min | Exact match first, then prefix; capped at 10 |
+| GET | /v1/users/by-username/:username | 30/min | Public profile detail |
+
 ### Health (no auth)
 | Method | Path | Description |
 |---|---|---|
@@ -889,6 +899,167 @@ Run: `npx jest --no-coverage` from `apps/backend/`
 ### Deliverables Added
 - `docs/test-report.md` — before/after metrics (18→166 tests), FR/BR/EC coverage per layer, coverage gaps table
 - `docs/pre-launch-signoff.md` — 49-item sign-off checklist, 8-week action plan, DLT registration critical path
+
+---
+
+## 11. Phase 9 — Unique Username + Profile Search + Availability (2026-08-26)
+
+Client requirement (Hinglish): _"Unique Username/user id se search karne par wo
+profile mil jaye or usi m ye show ho available hai ya nahi donate ke liye."_
+
+Built additively: no existing endpoint, response field, or behaviour changed.
+
+### Schema
+
+Two migrations, both reversible via a hand-written `down.sql` in the same folder
+(Prisma has no `migrate down`):
+
+| Migration | Contents |
+|---|---|
+| `20260826120000_user_username` | `users.username VARCHAR(20)` + `usernameUpdatedAt TIMESTAMPTZ`, plpgsql backfill of every existing row, then `users_username_key` UNIQUE |
+| `20260826130000_username_prefix_index` | `users_username_prefix_idx` on `(username text_pattern_ops)` — the default-collation unique index cannot serve `LIKE 'value%'` |
+
+**The column is nullable and stays nullable.** A `NOT NULL` constraint would
+fail registration for any old API pod still serving during a rolling deploy.
+Non-null is guaranteed by the backfill plus assignment in
+`AuthService.register()`. Adding `NOT NULL` later is a one-line migration once
+a build is fully rolled out — see Follow-ups.
+
+**No citext.** Prisma has no native citext type and would need `Unsupported()`,
+which drops the field from the generated client. Case-insensitive uniqueness is
+by storage convention instead: always lowercased on read and write.
+
+### Username rules
+
+Canonical source: `packages/types/src/index.ts` (consumed by mobile + admin).
+The backend keeps a copy in `apps/backend/src/modules/users/username.util.ts`
+because importing the shared package pulls a file outside `apps/backend` into
+the TS program, changing tsc's inferred rootDir and moving the build output from
+`dist/main.js` to `dist/apps/backend/src/main.js` — which breaks
+`node dist/main` in production.
+
+A **drift guard** in `username.util.spec.ts` reads the shared file from disk as
+text and fails CI if the two ever disagree. Verified to actually fail.
+
+- 3-20 chars, `^[a-z][a-z0-9_]{2,19}$`, must start with a letter
+- Case-insensitive: `Rahul` and `rahul` are the same user
+- Reserved (exact match only): `admin`, `support`, `blood`, `official`, `help`, `root`
+- Auto-generated shape: `<name-slug>_<4 random>`, e.g. `rahulsharma_4f9c`.
+  The TS generator and the plpgsql backfill produce the same shape on purpose.
+
+### Availability
+
+`apps/backend/src/common/availability.util.ts` — one helper, used by the
+profile response and every search result:
+
+```
+availability: {
+  status: 'AVAILABLE' | 'UNAVAILABLE',
+  label:  'Available to donate' | 'Not available',
+  reason: null | 'TOGGLED_OFF' | 'RECENT_DONATION' | 'NOT_A_DONOR',
+  nextEligibleDate: 'YYYY-MM-DD' | null
+}
+```
+
+Combines the manual `donor_profiles.isAvailable` toggle with the donation
+interval. When both apply, `RECENT_DONATION` wins — it is the hard constraint
+and the one carrying a date. `nextEligibleDate` is filled in whenever a last
+donation date exists, whatever the reason.
+
+**The interval stays at 56 days** (invariant #2). The client asked for 90;
+that was raised and explicitly declined, because 56 is enforced in the matching
+engine's PostGIS query, the accept-match gate, and the
+`donor_profiles."nextEligibleDate"` generated column — changing it would alter
+who gets matched to live requests. `DonorsService` now imports the constant from
+`availability.util.ts` instead of declaring its own copy, and a test pins the
+value to 56 so an accidental change fails loudly.
+
+### Search safety
+
+Search is a **filter, not a lookup**. The query is sanitised (lowercased,
+characters outside `[a-z0-9_]` stripped, capped at 20) and matched as a prefix
+from 2 characters up; it is deliberately NOT run through `validateUsername()`.
+Doing that was a bug: `admin` is on the reserved list, so it returned nothing
+even though `admin_rahul` is a valid user, and any query not starting with a
+letter was rejected outright. An exact match is sorted to the top when there is
+one, but nothing requires the query to be a whole username — the caller picks
+from the options returned. Setting a username stays strictly validated.
+
+`GET /v1/users/search` returns a fixed public projection and nothing else:
+`id, username, name, bloodGroup, city, area, isVerified, isDonor, availability,
+isExactMatch`. A test asserts the **exact key set**, so phone, email,
+coordinates and FCM tokens cannot leak in later by accident. Blocked, soft-
+deleted, SUSPENDED and REJECTED accounts are excluded; UNVERIFIED accounts are
+returned with their status so the UI badges them as it does elsewhere.
+
+No contact channel is exposed. The public profile explains that contact happens
+through the existing blood-request flow, where the number is revealed only after
+a match reaches ACCEPTED (M-03).
+
+### Gotcha worth remembering
+
+`PrismaService` installs a soft-delete middleware that rewrites
+`findUnique`/`findFirst`/`findMany` on `User` to add `deletedAt: null`. A
+username uniqueness check through the Prisma client therefore reports a handle
+held by a **soft-deleted** user as free, and the insert then violates
+`users_username_key`. `UsernameService.isTaken()` uses `$queryRaw` for exactly
+this reason — the unique index covers every row, so the check must too.
+
+### Mobile
+
+Routes were **appended** to the existing Home and Profile stacks in both
+navigators. No tab was added or reordered (the donor tab bar already has five).
+
+- `UsernameSetupScreen` — debounced live check, shared validation, sequence-guarded responses
+- `UserSearchScreen` — debounced search, exact match first
+- `PublicProfileScreen` — availability headline, no phone, no coordinates
+- `AvailabilityBadge` — one component so profile and search render status identically
+- `useUsernamePrompt` — one dismissible prompt for users still on an auto-generated
+  handle (`usernameUpdatedAt IS NULL`), dismissal stored per user id in SecureStore
+
+Entry points: a search icon beside the existing bell on both dashboards, plus
+"Username" and "Find a User" rows appended to the existing profile menus.
+
+### Test state
+
+| Spec | Tests |
+|---|---|
+| `username.util.spec.ts` | 42 (incl. the packages/types drift guard) |
+| `availability.util.spec.ts` | 18 |
+| `users.service.spec.ts` | 28 |
+| `requests.contract.spec.ts` | 12 (response-shape regression lock) |
+| **Total suite** | **271** (was 169; all 7 original suites still green) |
+
+`requests.contract.spec.ts` pins the full key set returned by `createRequest`
+and `getNearbyRequests`, plus M-03 phone masking, BR-05 CRITICAL-at-50km, the
+emergency-first ordering, and the 30-second Redis cache path.
+
+### Follow-ups left open
+
+1. **`NOT NULL` on `users.username`** — deferred deliberately. Safe to add once
+   a build containing `AuthService.register()`'s assignment is fully rolled out
+   and `SELECT count(*) FROM users WHERE username IS NULL` returns 0.
+2. **Neither migration has been run against Neon.** They apply automatically on
+   the next `main` deploy via `prisma migrate deploy`. Neither has executed
+   anywhere yet — no local Postgres was available in the dev environment, so
+   CI's PostGIS service container is the first real execution.
+3. ~~Verification status in `availability`~~ — **decided 2026-08-26: keep as
+   is, and explain it in the UI.** An UNVERIFIED donor reads "Available to
+   donate" on purpose; anyone should be able to put themselves forward. The
+   `availability` contract is unchanged.
+
+   The standing consequence is that the matching engine still will not notify
+   them until they are VERIFIED (BR-03), so being findable and being matched
+   are not the same thing — and since search exposes no phone number, an
+   unverified profile was otherwise a dead end with no explanation. Both
+   profile screens now say so: `DonorProfileScreen` nudges the donor
+   ("complete verification to start receiving blood requests") and
+   `PublicProfileScreen` sets the searcher's expectations. Copy only — no
+   behaviour change. Including unverified donors in matching would reopen
+   BR-03 and needs explicit sign-off.
+4. ~~Prefix vs exact-match-only~~ — **decided 2026-08-26: prefix, kept loose.**
+   See "Search safety" above. RECEIVER-role accounts remain searchable and are
+   marked `isDonor: false` with `availability.reason = 'NOT_A_DONOR'`.
 
 ---
 

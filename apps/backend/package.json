@@ -12,6 +12,7 @@
     "test:unit": "jest --testPathPattern=\\.spec\\.ts$",
     "test:e2e": "jest --config test/jest-e2e.json",
     "test:integration": "jest --config test/jest-integration.json",
+    "test:migration": "jest --config test/jest-migration.json",
     "test:cov": "jest --coverage",
     "db:migrate": "prisma migrate dev --schema=../../prisma/schema.prisma",
     "db:generate": "prisma generate --schema=../../prisma/schema.prisma"
