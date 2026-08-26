@@ -976,6 +976,15 @@ value to 56 so an accidental change fails loudly.
 
 ### Search safety
 
+Search is a **filter, not a lookup**. The query is sanitised (lowercased,
+characters outside `[a-z0-9_]` stripped, capped at 20) and matched as a prefix
+from 2 characters up; it is deliberately NOT run through `validateUsername()`.
+Doing that was a bug: `admin` is on the reserved list, so it returned nothing
+even though `admin_rahul` is a valid user, and any query not starting with a
+letter was rejected outright. An exact match is sorted to the top when there is
+one, but nothing requires the query to be a whole username — the caller picks
+from the options returned. Setting a username stays strictly validated.
+
 `GET /v1/users/search` returns a fixed public projection and nothing else:
 `id, username, name, bloodGroup, city, area, isVerified, isDonor, availability,
 isExactMatch`. A test asserts the **exact key set**, so phone, email,
@@ -1034,14 +1043,14 @@ emergency-first ordering, and the 30-second Redis cache path.
    the next `main` deploy via `prisma migrate deploy`. Neither has executed
    anywhere yet — no local Postgres was available in the dev environment, so
    CI's PostGIS service container is the first real execution.
-3. **Verification status is not part of `availability`.** An UNVERIFIED donor
-   reads "Available to donate" even though the matching engine will not notify
-   them (BR-03). Surfacing that would need a client decision, since it changes
-   what the existing donor profile screen says.
-4. **Client confirmations still open:** whether prefix search should be dropped
-   in favour of exact-match-only, and whether RECEIVER-role accounts should be
-   searchable at all. Current behaviour: prefix enabled (capped, throttled),
-   receivers searchable and marked `isDonor: false`.
+3. ~~Verification status in `availability`~~ — **decided 2026-08-26: keep as
+   is.** An UNVERIFIED donor reads "Available to donate" on purpose; anyone
+   should be able to put themselves forward to donate. Note the standing
+   consequence: the matching engine still will not notify them until they are
+   VERIFIED (BR-03), so being findable and being matched are not the same thing.
+4. ~~Prefix vs exact-match-only~~ — **decided 2026-08-26: prefix, kept loose.**
+   See "Search safety" above. RECEIVER-role accounts remain searchable and are
+   marked `isDonor: false` with `availability.reason = 'NOT_A_DONOR'`.
 
 ---
 

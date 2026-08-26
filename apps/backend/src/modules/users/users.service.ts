@@ -10,11 +10,23 @@ import { PrismaClientKnownRequestError } from '@prisma/client/runtime/library';
 import { PrismaService } from '../../database/prisma.service';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UsernameService } from './username.service';
-import { normalizeUsername, validateUsername, USERNAME_EDIT_COOLDOWN_DAYS } from './username.util';
+import {
+  normalizeUsername,
+  validateUsername,
+  USERNAME_EDIT_COOLDOWN_DAYS,
+  USERNAME_MAX_LENGTH,
+} from './username.util';
 import { computeAvailability } from '../../common/availability.util';
 
 /** Hard cap on search results — enumeration/scraping guard, not a page size. */
 const SEARCH_RESULT_LIMIT = 10;
+
+/**
+ * Shortest query that is allowed to hit the database. Two characters keeps the
+ * field behaving like a filter while still stopping a single letter from
+ * dumping a slice of the directory.
+ */
+const SEARCH_MIN_LENGTH = 2;
 
 /**
  * Fields a stranger is allowed to see. No phone (the app has never exposed raw
@@ -159,7 +171,12 @@ export class UsersService {
   // ── Search ─────────────────────────────────────────────────────────────────
 
   /**
-   * Look a user up by username: exact match first, then prefix matches.
+   * Filter users by a username prefix.
+   *
+   * Behaves like a filter, not a lookup: partial input is expected and returns
+   * a list of options for the caller to pick from. An exact match is sorted to
+   * the top when there is one, but nothing requires the query to be a whole
+   * username — see sanitizeSearchQuery.
    *
    * Capped and throttled (see the controller) because a prefix search over a
    * donor directory is an enumeration surface. Suspended and rejected accounts
@@ -167,11 +184,10 @@ export class UsersService {
    * the UI can badge them, matching how the app already treats verification.
    */
   async searchByUsername(raw: string) {
-    const value = normalizeUsername(raw);
+    const value = this.sanitizeSearchQuery(raw);
 
-    const validation = validateUsername(value);
-    if (!validation.valid) {
-      // A malformed query cannot match anything — answer without touching the DB.
+    if (value.length < SEARCH_MIN_LENGTH) {
+      // Too short to filter on — answer without touching the database.
       return { query: value, results: [], total: 0 };
     }
 
@@ -222,6 +238,23 @@ export class UsersService {
     if (!user) throw new NotFoundException('User not found');
 
     return this.toPublicProfile(user, true);
+  }
+
+  /**
+   * A search query is a filter prefix, not a username, so it is NOT run through
+   * validateUsername(). Doing that made the field behave as if only whole
+   * usernames were searchable: "admin" is on the reserved list, so it returned
+   * nothing even though admin_rahul is a perfectly valid user, and anything not
+   * starting with a letter was rejected outright.
+   *
+   * Instead the query is reduced to the characters a username can actually
+   * contain. Whatever survives is matched as a prefix; the caller decides
+   * whether any of the options are who they were looking for.
+   */
+  private sanitizeSearchQuery(raw: string): string {
+    return normalizeUsername(raw)
+      .replace(/[^a-z0-9_]/g, '')
+      .slice(0, USERNAME_MAX_LENGTH);
   }
 
   /**

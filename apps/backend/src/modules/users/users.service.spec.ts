@@ -324,10 +324,65 @@ describe('UsersService', () => {
       expect(result.results[0].availability.reason).toBe('NOT_A_DONOR');
     });
 
-    it('answers a malformed query without touching the database', async () => {
+    it('strips unusable characters instead of rejecting the query', async () => {
+      mockPrisma.user.findMany.mockResolvedValue([]);
+      await service.searchByUsername('ra!!hul');
+      expect(mockPrisma.user.findMany.mock.calls[0][0].where.username).toBe('rahul');
+    });
+
+    it('answers a query with nothing usable left without touching the database', async () => {
       const result = await service.searchByUsername('!!');
-      expect(result).toEqual({ query: '!!', results: [], total: 0 });
+      expect(result).toEqual({ query: '', results: [], total: 0 });
       expect(mockPrisma.user.findMany).not.toHaveBeenCalled();
+    });
+
+    it('answers a one-character query without touching the database', async () => {
+      const result = await service.searchByUsername('r');
+      expect(result.results).toEqual([]);
+      expect(mockPrisma.user.findMany).not.toHaveBeenCalled();
+    });
+
+    it('searches on a two-character prefix', async () => {
+      mockPrisma.user.findMany.mockResolvedValue([]);
+      await service.searchByUsername('ra');
+      expect(mockPrisma.user.findMany).toHaveBeenCalled();
+    });
+
+    it('finds users whose username starts with a RESERVED word', async () => {
+      // Regression: the query used to be validated as if it were a username,
+      // so "admin" (reserved) returned nothing even though admin_rahul exists.
+      mockPrisma.user.findMany
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([publicRow({ username: 'admin_rahul' })]);
+
+      const result = await service.searchByUsername('admin');
+
+      expect(result.results.map((r) => r.username)).toEqual(['admin_rahul']);
+    });
+
+    it('finds users when the query does not start with a letter', async () => {
+      // Same regression: "99" is not a valid username but is a valid filter.
+      mockPrisma.user.findMany
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([publicRow({ username: 'u99rahul' })]);
+
+      await service.searchByUsername('99');
+
+      expect(mockPrisma.user.findMany).toHaveBeenCalled();
+    });
+
+    it('returns prefix matches even when there is no exact match', async () => {
+      mockPrisma.user.findMany
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([
+          publicRow({ id: 'user-2', username: 'rahul_sharma' }),
+          publicRow({ id: 'user-3', username: 'rahulverma' }),
+        ]);
+
+      const result = await service.searchByUsername('rahu');
+
+      expect(result.total).toBe(2);
+      expect(result.results.every((r) => r.isExactMatch === false)).toBe(true);
     });
 
     it('is case-insensitive', async () => {

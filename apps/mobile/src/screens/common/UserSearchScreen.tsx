@@ -17,7 +17,9 @@ interface Props {
 }
 
 const DEBOUNCE_MS = 400;
-const MIN_QUERY_LENGTH = 3;
+// Matches SEARCH_MIN_LENGTH on the server. The field is a filter: partial
+// input is expected, and the user picks from the options it returns.
+const MIN_QUERY_LENGTH = 2;
 
 export const UserSearchScreen: React.FC<Props> = ({ navigation }) => {
   const [query, setQuery] = useState('');
@@ -113,7 +115,7 @@ export const UserSearchScreen: React.FC<Props> = ({ navigation }) => {
           <Ionicons name="search-outline" size={40} color={colors.grayLight} />
           <Text style={styles.emptyTitle}>Search by username</Text>
           <Text style={styles.emptyText}>
-            Type at least {MIN_QUERY_LENGTH} characters to find someone by their username.
+            Start typing a username — matching profiles appear as you type.
           </Text>
         </View>
       );
@@ -125,7 +127,7 @@ export const UserSearchScreen: React.FC<Props> = ({ navigation }) => {
           <Ionicons name="person-outline" size={40} color={colors.grayLight} />
           <Text style={styles.emptyTitle}>No one found</Text>
           <Text style={styles.emptyText}>
-            No user matches “{query.trim().toLowerCase()}”. Check the spelling and try again.
+            No username starts with “{query.trim().toLowerCase()}”. Try fewer characters.
           </Text>
         </View>
       );
@@ -142,7 +144,7 @@ export const UserSearchScreen: React.FC<Props> = ({ navigation }) => {
         <Input
           value={query}
           onChangeText={(text) => setQuery(text.replace(/\s/g, '').toLowerCase())}
-          placeholder="Search username, e.g. rahul_sharma"
+          placeholder="Search username, e.g. rahul"
           autoCapitalize="none"
           autoCorrect={false}
           autoFocus
