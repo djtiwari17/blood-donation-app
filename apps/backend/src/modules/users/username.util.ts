@@ -107,7 +107,6 @@ export async function generateUniqueUsername(
 
     // Never hand out a reserved name, even by coincidence.
     if (USERNAME_RESERVED.includes(candidate)) continue;
-    // eslint-disable-next-line no-await-in-loop
     if (!(await isTaken(candidate))) return candidate;
   }
 
