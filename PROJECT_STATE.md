@@ -1044,10 +1044,19 @@ emergency-first ordering, and the 30-second Redis cache path.
    anywhere yet — no local Postgres was available in the dev environment, so
    CI's PostGIS service container is the first real execution.
 3. ~~Verification status in `availability`~~ — **decided 2026-08-26: keep as
-   is.** An UNVERIFIED donor reads "Available to donate" on purpose; anyone
-   should be able to put themselves forward to donate. Note the standing
-   consequence: the matching engine still will not notify them until they are
-   VERIFIED (BR-03), so being findable and being matched are not the same thing.
+   is, and explain it in the UI.** An UNVERIFIED donor reads "Available to
+   donate" on purpose; anyone should be able to put themselves forward. The
+   `availability` contract is unchanged.
+
+   The standing consequence is that the matching engine still will not notify
+   them until they are VERIFIED (BR-03), so being findable and being matched
+   are not the same thing — and since search exposes no phone number, an
+   unverified profile was otherwise a dead end with no explanation. Both
+   profile screens now say so: `DonorProfileScreen` nudges the donor
+   ("complete verification to start receiving blood requests") and
+   `PublicProfileScreen` sets the searcher's expectations. Copy only — no
+   behaviour change. Including unverified donors in matching would reopen
+   BR-03 and needs explicit sign-off.
 4. ~~Prefix vs exact-match-only~~ — **decided 2026-08-26: prefix, kept loose.**
    See "Search safety" above. RECEIVER-role accounts remain searchable and are
    marked `isDonor: false` with `availability.reason = 'NOT_A_DONOR'`.

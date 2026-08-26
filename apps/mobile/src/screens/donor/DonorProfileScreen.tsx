@@ -108,6 +108,21 @@ export const DonorProfileScreen: React.FC<Props> = ({ navigation }) => {
           ))}
         </View>
 
+        {/*
+          The availability toggle above reflects willingness, but the matching
+          engine only routes requests to VERIFIED donors (BR-03). Without this
+          line an unverified donor reads "Available to donate" and silently
+          never receives anything.
+        */}
+        {!isVerified && (
+          <View style={styles.verifyBanner}>
+            <Ionicons name="shield-outline" size={16} color={colors.secondary} />
+            <Text style={styles.verifyText}>
+              Not yet verified — complete verification to start receiving blood requests.
+            </Text>
+          </View>
+        )}
+
         {!profile?.isEligible && profile?.nextEligibleDate && (
           <View style={styles.eligibilityBanner}>
             <Ionicons name="time-outline" size={16} color={colors.warning} />
@@ -180,6 +195,12 @@ const styles = StyleSheet.create({
     borderRadius: radius.md, padding: spacing.sm, marginBottom: spacing.md,
   },
   eligibilityText: { fontSize: fonts.sizes.xs, color: colors.warning, flex: 1 },
+  verifyBanner: {
+    flexDirection: 'row', alignItems: 'center', gap: spacing.xs,
+    backgroundColor: '#E3F2FD', marginHorizontal: spacing.base,
+    borderRadius: radius.md, padding: spacing.sm, marginBottom: spacing.md,
+  },
+  verifyText: { fontSize: fonts.sizes.xs, color: colors.secondary, flex: 1 },
   menu: {
     backgroundColor: colors.white, marginHorizontal: spacing.base,
     borderRadius: radius.lg, ...shadow.sm, overflow: 'hidden', marginBottom: spacing.md,

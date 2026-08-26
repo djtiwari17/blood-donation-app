@@ -87,6 +87,22 @@ export const PublicProfileScreen: React.FC<Props> = ({ navigation, route }) => {
           <AvailabilityBadge availability={profile.availability} size="md" />
         </View>
 
+        {/*
+          Sets expectations for the searcher: an unverified donor can look
+          available, but matching.service.ts only routes requests to VERIFIED
+          donors (BR-03), and search exposes no phone number — so without this
+          the profile is a dead end with no explanation.
+        */}
+        {profile.isDonor && !profile.isVerified && (
+          <View style={styles.verifyCard}>
+            <Ionicons name="shield-outline" size={18} color={colors.secondary} />
+            <Text style={styles.verifyText}>
+              This donor has not completed verification yet, so blood requests are not
+              sent to them automatically.
+            </Text>
+          </View>
+        )}
+
         {location ? (
           <View style={styles.infoCard}>
             <View style={styles.infoRow}>
@@ -172,6 +188,14 @@ const styles = StyleSheet.create({
   infoBody: { flex: 1 },
   infoLabel: { fontSize: fonts.sizes.xs, color: colors.textHint },
   infoValue: { fontSize: fonts.sizes.md, color: colors.textPrimary, fontWeight: '500' },
+  verifyCard: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    backgroundColor: '#E3F2FD',
+    borderRadius: radius.md,
+    padding: spacing.md,
+  },
+  verifyText: { flex: 1, fontSize: fonts.sizes.sm, color: colors.secondary, lineHeight: 19 },
   contactCard: {
     flexDirection: 'row',
     gap: spacing.sm,
