@@ -137,8 +137,13 @@ jobs:
   #   VPS_USER           — deploy user on VPS (e.g. "deploy")
   #   VPS_SSH_KEY        — ed25519 private key for that user
   #   VPS_HEALTH_URL     — full health-check URL, e.g. https://api.yourdomain.com/health
-  #   DATABASE_URL_PROD  — Neon pooler connection string (app runtime)
-  #   DIRECT_URL_PROD    — Neon direct (non-pooler) connection string (prisma migrate)
+  #
+  # NOT used by this job: DATABASE_URL_PROD / DIRECT_URL_PROD. They were listed
+  # here as required, but no step or script references them — deploy-remote.sh
+  # sources the connection strings from /etc/blood-donation/.env on the VPS.
+  # The repository secrets still exist; they are simply inert. Delete them or
+  # keep them for a future job, but do not assume changing them affects a
+  # deploy.
   # ---------------------------------------------------------------------------
   deploy-production:
     name: Deploy → Production (VPS)

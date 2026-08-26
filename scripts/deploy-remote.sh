@@ -28,8 +28,14 @@ rm -rf node_modules/.prisma/client
 ln -s ../../apps/backend/node_modules/.prisma/client node_modules/.prisma/client
 
 # ── 5. Run pending migrations ────────────────────────────────────────────────
-# Source the live DB URLs from the VPS env file (single source of truth — the
-# database lives on this VPS, so the runner's secrets are not used here).
+# Source the live DB URLs from the VPS env file. That file is the single source
+# of truth for which database this deploy migrates; the GitHub Actions runner's
+# secrets are not used here at all.
+#
+# (This comment used to assert "the database lives on this VPS", which
+# contradicts docs/migration-hostinger.md — that document says Neon Postgres is
+# kept as a managed service. Whichever is true, it is /etc/blood-donation/.env
+# that decides, so the claim has been removed rather than guessed at.)
 set -a
 . <(grep -E '^(DATABASE_URL|DIRECT_URL)=' /etc/blood-donation/.env)
 set +a
