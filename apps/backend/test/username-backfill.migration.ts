@@ -11,6 +11,12 @@
  * DO block EXTRACTED FROM THE MIGRATION FILE ITSELF (not a copy — a copy would
  * drift and prove nothing), and checks the results satisfy the same rules the
  * application enforces.
+ *
+ * Runs under its own jest config (test/jest-migration.json, `npm run
+ * test:migration`) rather than alongside the e2e suites. It executes raw
+ * DDL/DML across the entire users table, and sharing a run with them changed
+ * their ordering enough to make trust-safety.e2e-spec.ts fail intermittently
+ * with ECONNRESET. Keeping it in a separate invocation isolates that.
  */
 
 import { readFileSync } from 'fs';
